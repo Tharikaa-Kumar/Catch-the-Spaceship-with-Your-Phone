@@ -1,0 +1,35 @@
+*.asv
+*.m~
+*.autosave
+*.slx.r*
+*.mdl.r*
+*.p
+*.mex*
+*.mlappinstall
+*.mltbx
+*.ctf
+helpsearch*/
+slprj/
+sccprj/
+codegen/
+*.slxc
+.MATLABDriveTag
+.buildtool/
+*.sbproj.backup
+*.sbproj.bak
+*.zip
+
+# Browser verification scratch
+.playwright-mcp/
+
+# Repository packaging: keep shareable archives, omit local drafts and live recordings
+!archive/*.zip
+/.joystick-work/
+/.joystick-preview-test/
+/.agents/
+/.codex/
+/.aws/
+/diagnostics/*_real.*
+/diagnostics/live_phone*
+/diagnostics/live_interface*
+/diagnostics/live_recovery*
