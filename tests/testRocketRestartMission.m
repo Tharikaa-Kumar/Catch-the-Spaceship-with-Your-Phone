@@ -7,13 +7,14 @@ assert(~bdIsLoaded('MATLABMobileRocketLander') && ~bdIsLoaded('RocketLanderPrevi
 root = pwd;
 previousPath = path;
 cleanup = onCleanup(@() restore(root,previousPath));
-runMockLive(root);
+runMockLive(root,1);
+runMockLive(root,2);
 runPreview(root);
 clear cleanup
 fprintf('RESTART PASS: same mock receiver, fresh mission, and isolated preview restart.\n');
 end
 
-function runMockLive(root)
+function runMockLive(root,challengeMode)
 model = 'MATLABMobileRocketLander';
 fixture = fullfile(root,'tests','fixtures','mobile_stub');
 addpath(fixture,'-begin');
@@ -25,6 +26,7 @@ mockRocketTransport('reset');
 mockRocketTransport('mode','ready');
 load_system(model);
 set_param([model '/Phone Mode'],'Value','0');
+set_param([model '/Challenge Mode'],'Value',num2str(challengeMode));
 set_param([model '/Show Dashboard'],'Value','0');
 set_param(model,'StopTime','30','EnablePacing','on','PacingRate','1');
 set_param(model,'SimulationCommand','start');
@@ -34,6 +36,9 @@ assert(isa(phone,'MockRocketPhone') && phone.Logging && phone.OrientationSensorE
     'Mock phone was not acquired.');
 oldTime = get_param(model,'SimulationTime');
 assert(oldTime>2,'Model did not advance before restart.');
+if challengeMode == 2
+    rocketManualThrottle('set',0.3);
+end
 fig = figure('Visible','off','Name','Catch Your Spaceship');
 button = uicontrol(fig,'Style','pushbutton','String','Restart Mission', ...
     'Tag','RocketRestartButton','UserData',false,'Callback',@resetRocketLanderDemo);
@@ -52,6 +57,11 @@ end
 assert(restarted,'Mission did not restart with the existing receiver.');
 assert(current==phone && mockRocketTransport('count')==1, ...
     'Restart created a duplicate receiver or changed the phone owner.');
+if challengeMode == 2
+    p = rocketParameters();
+    assert(abs(rocketManualThrottle('get',0)-p.mass*p.gravity/p.maxThrust)<1e-12, ...
+        'Manual restart did not restore the initial throttle.');
+end
 assert(get_param(model,'SimulationTime')<oldTime,'Mission time did not reset.');
 set_param(model,'SimulationCommand','stop');
 
@@ -103,6 +113,8 @@ fig = findall(groot,'Type','figure','Name','Catch Your Spaceship');
 button = findall(fig,'Type','uicontrol','Tag','RocketRestartButton');
 assert(isscalar(button) && strcmp(button.Enable,'on'), ...
     'Restart button is not available after preview capture.');
+assert(isempty(findall(fig,'Type','uicontrol','Tag','RocketManualThrottle')), ...
+    'The assisted preview unexpectedly displays the manual throttle.');
 exportapp(fig(1),fullfile(root,'diagnostics','restart_button_preview.png'));
 feval(button.Callback,button,[]);
 restarted = false;

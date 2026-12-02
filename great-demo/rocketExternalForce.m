@@ -13,7 +13,7 @@ duration = 3;
 force = 0;
 active = false;
 remaining = 0;
-if enabled > 0.5 && state == 4 && altitude > 14
+if enabled == 1 && state == 4 && altitude > 14
     if ~started && altitude <= 23
         started = true;
         startTime = time;

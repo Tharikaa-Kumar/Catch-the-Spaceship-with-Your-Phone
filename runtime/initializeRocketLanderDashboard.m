@@ -2,6 +2,11 @@ function initializeRocketLanderDashboard()
 % initializeRocketLanderDashboard Show waiting instructions before phone I/O.
 % Model StartFcn invokes this so a slow initial device lookup cannot hide UI.
 model = rocketActiveModel();
+challengeBlock = [model '/Challenge Mode'];
+challengeMode = slResolve(get_param(challengeBlock,'Value'),challengeBlock);
+if challengeMode == 2
+    rocketManualThrottle('reset',0);
+end
 showBlock = [model '/Show Dashboard'];
 enabled = slResolve(get_param(showBlock,'Value'),showBlock);
 if enabled <= 0.5

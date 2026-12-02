@@ -35,7 +35,7 @@ for k = 1:numel(details)
 end
 Simulink.BlockDiagram.createSubsystem(handles,'Name','Flight and Catch','MakeNameUnique','off');
 stages = ["Phone Stream","Phone Controls","Flight and Catch"];
-captions = ["Orientation + freshness","Phone moves marker","Guidance + TVC + dynamics + capture"];
+captions = ["Orientation + freshness","Phone input + calibration","Assisted or manual flight + catch"];
 positions = {[250 170 440 320],[540 170 750 350],[870 170 1210 470]};
 for k = 1:numel(stages)
     block = [model '/' char(stages(k))];
@@ -47,9 +47,9 @@ annotations = find_system(model,'FindAll','on','SearchDepth',1,'Type','annotatio
 for k = 1:numel(annotations)
     delete(annotations(k));
 end
-header = Simulink.Annotation(model,sprintf(['CATCH YOUR SPACESHIP\nPhone tilt -> Desired position -> Controlled flight and catch\n' ...
+header = Simulink.Annotation(model,sprintf(['CATCH YOUR SPACESHIP\nPhone input -> Assisted guidance or manual thrust -> Catch\n' ...
     'Double-click each stage to inspect the model. Phone Mode: 0 live, 2 synthetic.\n' ...
-    'Challenge Mode: 1 external push, 0 calm. Reset: resetRocketLanderDemo.']));
+    'Challenge Mode: 0 assisted calm, 1 assisted + push, 2 manual.']));
 header.Position = [250 20 1210 115];
 header.FontSize = 15;
 controls = ["Simulation Clock","Reset","Phone Mode","Synthetic Scenario","Initial Condition","Show Dashboard", ...

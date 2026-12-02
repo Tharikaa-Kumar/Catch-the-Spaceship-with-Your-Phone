@@ -6,6 +6,8 @@ The button opens the GitHub copy of the getting-started Live Script in MATLAB On
 
 Tilt your phone to guide a simulated spaceship toward a catch. MATLAB Mobile streams your phone's orientation to MATLAB, and a Simulink model uses it to move a desired-position marker and guide the vehicle. An unexpected push tests your steering and the flight controller's response.
 
+For a hands-on challenge without automatic flight control, choose **Challenge Mode 2**. Tilt your phone to apply sideways thrust and use the throttle slider to descend and slow down. Leveling the phone stops sideways thrust; tilt the other way to brake.
+
 [![Watch the Great Demo video](docs/media/preview-catch.png)](docs/media/great-demo.mp4)
 
 [Watch the video](docs/media/great-demo.mp4). It shows the phone-free preview with simulated input, at twice the recorded speed.
@@ -16,9 +18,9 @@ Tilt your phone to guide a simulated spaceship toward a catch. MATLAB Mobile str
 
 You need MATLAB, Simulink, and MATLAB Mobile. For desktop MATLAB, also install the MATLAB Support Package for Apple iOS Sensors or Android Sensors. The desktop demo was verified with MATLAB R2026b.
 
-1. Set MATLAB's Current Folder to this project, open `GetStarted.mlx`, and run the **Start the mission** section. Press Run in the model.
+1. Set MATLAB's Current Folder to this project, open `GetStarted.mlx`, and run the **Start the mission** section. With the model stopped, choose Challenge Mode: `0` for assisted flight without a push, `1` for assisted flight with a push, or `2` for manual flight. Press Run in the model.
 2. On your phone, sign in to the same MathWorks account in MATLAB Mobile. Open Sensors, enable Sensor Access and Orientation, select Stream to MATLAB, and start streaming.
-3. Hold the phone still for calibration and the countdown. Tilt it left or right to move the marker; level it to hold the marker in place. Guide it toward the catch zone.
+3. Hold the phone still for calibration and the countdown. In assisted flight, tilt to move the marker. In manual flight, tilt for sideways thrust and adjust the throttle slider. Guide the rocket toward the catch zone.
 
 The model waits and retries if the phone isn't ready. To retry immediately, select **Reconnect Phone**. To play again with the same phone, select **Restart Mission** and hold the phone still for a fresh calibration.
 

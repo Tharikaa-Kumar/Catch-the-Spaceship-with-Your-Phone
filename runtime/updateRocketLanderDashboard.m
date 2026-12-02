@@ -85,6 +85,12 @@ persistent previousState
 persistent catchAnimation
 persistent activeControlCounter
 persistent frameCounter
+model = rocketActiveModel();
+manualMode = false;
+if bdIsLoaded(model)
+    challengeBlock = [model '/Challenge Mode'];
+    manualMode = slResolve(get_param(challengeBlock,'Value'),challengeBlock) == 2;
+end
 if isempty(frameCounter) || reset > 0.5
     frameCounter = 0;
 end
@@ -191,15 +197,25 @@ if isempty(fig) || ~isvalid(fig)
         'Color','k', ...
         'FontWeight','bold');
 
+    if manualMode
+        dashboardTitle = 'MANUAL CATCH CHALLENGE';
+    else
+        dashboardTitle = 'CATCH YOUR SPACESHIP';
+    end
     title( ...
         ax, ...
-        'CATCH YOUR SPACESHIP', ...
+        dashboardTitle, ...
         'Color','k', ...
         'FontSize',23, ...
         'FontWeight','bold');
 
+    if manualMode
+        physicsCaption = 'Simplified upright model | Lunar gravity | Direct thrust | Ideal clamp capture';
+    else
+        physicsCaption = 'Cylinder + cone | Lunar gravity | Thrust length scaled | Ideal clamp capture';
+    end
     annotation(fig,'textbox',[0.055 0.015 0.62 0.035], ...
-        'String','Cylinder + cone | Lunar gravity | Thrust length scaled | Ideal clamp capture', ...
+        'String',physicsCaption, ...
         'EdgeColor','none','FontSize',10,'Color','k','HorizontalAlignment','center');
 
     %% Lunar surface
@@ -410,6 +426,30 @@ if isempty(fig) || ~isvalid(fig)
         'FontSize',12, ...
         'FontWeight','bold', ...
         'FitBoxToText','off');
+
+    if manualMode
+        controllerText.Visible = 'off';
+        initialThrottle = rocketManualThrottle('get',0);
+        throttleLabel = uicontrol(fig,'Style','text','Units','normalized', ...
+            'Position',[0.705 0.345 0.265 0.035], ...
+            'String',sprintf('THROTTLE: %.0f%%  |  HOVER: 66%%',100*initialThrottle), ...
+            'FontSize',12,'FontWeight','bold','BackgroundColor','w', ...
+            'ForegroundColor',[0.10 0.10 0.10], ...
+            'HorizontalAlignment','center','Tag','RocketManualThrottleLabel');
+        throttleSlider = uicontrol(fig,'Style','slider','Units','normalized', ...
+            'Position',[0.73 0.295 0.215 0.04],'Min',0,'Max',1, ...
+            'Value',initialThrottle,'SliderStep',[0.01 0.10], ...
+            'BackgroundColor',[0.90 0.92 0.94], ...
+            'Tag','RocketManualThrottle', ...
+            'TooltipString','Below hover: descend. Above hover: slow the descent.', ...
+            'Callback',@(source,~) updateManualThrottle(source,throttleLabel));
+        setappdata(fig,'RocketManualThrottle',throttleSlider);
+        uicontrol(fig,'Style','text','Units','normalized', ...
+            'Position',[0.705 0.24 0.265 0.04], ...
+            'String','Less: descend   |   More: slow down', ...
+            'FontSize',11,'BackgroundColor','w','ForegroundColor',[0.15 0.15 0.15], ...
+            'HorizontalAlignment','center');
+    end
 
     guidanceText = annotation( ...
         fig, ...
@@ -1352,8 +1392,90 @@ else
     reconnectButton.String = 'Start model to connect';
     reconnectButton.Enable = 'off';
 end
+if manualMode
+    positionMarker.Visible = 'off';
+    positionLabel.Visible = 'off';
+    thrustLine.Visible = 'off';
+    thrustHead.Visible = 'off';
+    controllerText.Visible = 'off';
+    manualSideThrust = controlDiagnostic(2);
+    if phoneDiagnostic(9) > 0.5 || phoneDiagnostic(10) > 0.5
+        manualSideThrust = 0;
+    end
+    telemetryText.String = { ...
+        'MANUAL FLIGHT'
+        sprintf('ALTITUDE         %5.1f m',y)
+        sprintf('POSITION         %+5.1f m',x)
+        'CATCH ZONE          0.0 m'
+        sprintf('VERTICAL SPEED   %+5.2f m/s',vy)
+        sprintf('SIDEWAYS SPEED   %+5.2f m/s',vx)
+        sprintf('SIDE THRUST      %+5.0f percent',100*manualSideThrust)
+        sprintf('MISSION BUDGET   %5.1f percent',missionBudget)
+        sprintf('SCORE             %5.0f',score)};
+    slider = getappdata(fig,'RocketManualThrottle');
+    if ~isempty(slider) && isgraphics(slider)
+        if state >= 6
+            slider.Enable = 'off';
+        else
+            slider.Enable = 'on';
+        end
+    end
+    if state == 0
+        commandText.String = {'MANUAL CHALLENGE'; ''; 'WAITING FOR PHONE DATA'; ...
+            ''; 'ROCKET PAUSED BEFORE START'};
+        if ~any(strcmp(phoneStatus,{'in_use','multiple','error'}))
+            guidanceText.String = {'CONNECT PHONE'; ''; 'OPEN MATLAB MOBILE'; ...
+                'ENABLE ORIENTATION'; 'STREAM TO MATLAB'};
+        end
+    elseif state == 1
+        guidanceText.String = {'MANUAL CHALLENGE'; ''; 'HOLD PHONE STEADY'; ...
+            'TILT FOR SIDE THRUST'; 'USE SLIDER FOR THROTTLE'};
+    elseif state == 2 || state == 3
+        stateText.String = {'MISSION STATE'; 'GET READY'};
+        commandText.String = {'CALIBRATION COMPLETE'; ''; 'TILT FOR SIDE THRUST'; ...
+            'SLIDER CONTROLS THROTTLE'};
+        guidanceText.String = {'GET READY'; ''; 'LEVEL PHONE: NO SIDE THRUST'; ...
+            'OPPOSITE TILT SLOWS DRIFT'};
+        centerSubMessage.String = 'MANUAL FLIGHT STARTS AFTER COUNTDOWN';
+    elseif state == 4 || state == 5
+        stateText.String = {'MISSION STATE'; 'MANUAL FLIGHT'};
+        commandText.String = {'MANUAL CONTROL'; ...
+            sprintf('SIDE THRUST: %+5.0f%%',100*manualSideThrust); ...
+            sprintf('SIDEWAYS: %+5.2f m/s',vx); ...
+            sprintf('VERTICAL: %+5.2f m/s',vy)};
+        guidanceText.String = {'CATCH THE ROCKET'; ''; ...
+            'TILT TO APPLY SIDE THRUST'; 'LEVEL = NO SIDE THRUST'; ...
+            'TILT OPPOSITE TO BRAKE'; 'BOTH SPEEDS BELOW 0.35 m/s'};
+        if phoneDiagnostic(10) > 0.5
+            stateText.String = {'MISSION STATE'; 'PHONE SIGNAL LOST'};
+            stateText.Color = [0.65 0.28 0];
+            commandText.String = {'FLIGHT PAUSED'; ''; 'RECONNECT PHONE'; ...
+                'WAITING FOR FRESH DATA'};
+            centerMessage.Visible = 'off';
+            centerSubMessage.Visible = 'off';
+        elseif phoneDiagnostic(9) > 0.5
+            stateText.String = {'MISSION STATE'; 'PHONE DATA DELAYED'};
+            stateText.Color = [0.65 0.28 0];
+            commandText.String = {'MANUAL CONTROL'; ''; 'SIDE THRUST OFF'; ...
+                'WAITING FOR FRESH DATA'};
+            centerMessage.Visible = 'off';
+            centerSubMessage.Visible = 'off';
+        else
+            centerMessage.Visible = 'off';
+            centerSubMessage.Visible = 'off';
+        end
+    end
+end
 drawnow limitrate;
 
+end
+
+%% ========================================================================
+function updateManualThrottle(slider,label)
+value = rocketManualThrottle('set',get(slider,'Value'));
+if isgraphics(label)
+    set(label,'String',sprintf('THROTTLE: %.0f%%  |  HOVER: 66%%',100*value));
+end
 end
 
 %% ========================================================================
