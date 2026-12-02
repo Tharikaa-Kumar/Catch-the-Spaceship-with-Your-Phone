@@ -9,6 +9,7 @@ previousPath = path;
 cleanup = onCleanup(@() restore(root,previousPath));
 runMockLive(root,1);
 runMockLive(root,2);
+runMockLive(root,3);
 runPreview(root);
 clear cleanup
 fprintf('RESTART PASS: same mock receiver, fresh mission, and isolated preview restart.\n');
@@ -36,7 +37,7 @@ assert(isa(phone,'MockRocketPhone') && phone.Logging && phone.OrientationSensorE
     'Mock phone was not acquired.');
 oldTime = get_param(model,'SimulationTime');
 assert(oldTime>2,'Model did not advance before restart.');
-if challengeMode == 2
+if challengeMode == 2 || challengeMode == 3
     rocketManualThrottle('set',0.3);
 end
 fig = figure('Visible','off','Name','Catch Your Spaceship');
@@ -57,7 +58,7 @@ end
 assert(restarted,'Mission did not restart with the existing receiver.');
 assert(current==phone && mockRocketTransport('count')==1, ...
     'Restart created a duplicate receiver or changed the phone owner.');
-if challengeMode == 2
+if challengeMode == 2 || challengeMode == 3
     p = rocketParameters();
     assert(abs(rocketManualThrottle('get',0)-p.mass*p.gravity/p.maxThrust)<1e-12, ...
         'Manual restart did not restore the initial throttle.');

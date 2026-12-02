@@ -20,6 +20,8 @@ p.gravity = 1.62;
 p.maxThrust = 2200;
 p.maxGimbal = 8;
 p.manualLateralAcceleration = 0.5; % m/s^2 at full manual phone tilt.
+p.movingCatchAmplitude = 2.0; % metres from the center.
+p.movingCatchPeriod = 24.0; % seconds per complete sweep.
 % Uniform cylinder + solid nose cone, with a derived COM and transverse inertia.
 p.bodyLength = bodyLength;
 p.bodyRadius = bodyRadius;

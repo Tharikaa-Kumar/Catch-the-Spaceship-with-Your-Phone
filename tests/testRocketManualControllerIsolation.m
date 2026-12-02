@@ -26,13 +26,15 @@ load_system(fullfile(testFolder,[model '.slx']));
 
 input = Simulink.SimulationInput(model);
 input = input.setModelParameter('StopTime','15','EnablePacing','off');
-input = input.setBlockParameter([model '/Challenge Mode'],'Value','2');
 input = input.setBlockParameter([model '/Phone Mode'],'Value','2');
 input = input.setBlockParameter([model '/Synthetic Scenario'],'Value','14');
 input = input.setBlockParameter([model '/Show Dashboard'],'Value','0');
-output = sim(input);
-state = output.logsout.get('MissionLogic_1').Values.Data;
-assert(state(end)>=4,'The manual simulation did not reach flight.');
+for mode = [2 3]
+    input = input.setBlockParameter([model '/Challenge Mode'],'Value',num2str(mode));
+    output = sim(input);
+    state = output.logsout.get('MissionLogic_1').Values.Data;
+    assert(state(end)>=4,'The manual simulation did not reach flight.');
+end
 
 input = input.setModelParameter('StopTime','2');
 input = input.setBlockParameter([model '/Challenge Mode'],'Value','1');
@@ -44,7 +46,7 @@ catch problem
 end
 assert(triggered,'The tripwire did not detect the controller in assisted mode.');
 clear cleanup
-fprintf('CONTROLLER ISOLATION PASS: manual mode bypasses the assisted controller.\n');
+fprintf('CONTROLLER ISOLATION PASS: both manual modes bypass the assisted controller.\n');
 end
 
 function restoreSession(source,previousPath,previousActive,testFolder)

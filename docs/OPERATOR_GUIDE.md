@@ -2,6 +2,8 @@
 
 For the manual challenge, set **Challenge Mode** to `2` while the model is stopped. Phone tilt applies sideways thrust, and the on-screen slider controls vertical thrust. At about 66% the preset balances gravity; move below it to descend and above it to slow the descent. Leveling the phone stops sideways thrust, but momentum continues, so tilt in the opposite direction to brake. A successful catch needs both speeds below 0.35 m/s inside the catch zone. The rocket freezes if the phone signal is lost and resumes when fresh data returns.
 
+For moving catch arms, select **Challenge Mode** `3`. The manual controls are the same. Guide the rocket into the moving catch zone and keep its sideways speed within 0.35 m/s of the arms' speed; vertical speed must also be within 0.35 m/s. The arms and rocket pause together if the phone signal is lost.
+
 1. Open this project in MATLAB and run `starthere`; press the model Run button. For an automation launch use `launchRocketLanderDemo()` so the dashboard opens visibly after the tool returns.
 2. Hand over the phone whenever ready. The model holds altitude and retries discovery automatically while the student opens Sensors. On MATLAB Mobile: connect to the same MATLAB account, enable Sensor Access and Orientation, choose Stream to MATLAB, and start streaming. Press **Reconnect Phone** for an immediate retry if needed.
 3. If a visible device handle helps setup, run `rocketMobile = connectRocketPhone()`. Do not create another independent mobiledev object; it can occupy the same connection.

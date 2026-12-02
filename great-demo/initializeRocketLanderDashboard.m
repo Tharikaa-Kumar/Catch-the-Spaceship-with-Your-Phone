@@ -4,7 +4,7 @@ function initializeRocketLanderDashboard()
 model = rocketActiveModel();
 challengeBlock = [model '/Challenge Mode'];
 challengeMode = slResolve(get_param(challengeBlock,'Value'),challengeBlock);
-if challengeMode == 2
+if challengeMode == 2 || challengeMode == 3
     rocketManualThrottle('reset',0);
 end
 showBlock = [model '/Show Dashboard'];

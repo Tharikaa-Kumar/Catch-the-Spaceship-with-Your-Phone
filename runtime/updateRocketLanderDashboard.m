@@ -1,4 +1,4 @@
-function updateRocketLanderDashboard(x,y,vx,vy,theta,omega,missionBudget,actualGimbal,thrustLevel,thrustDirection,state,result,score,desiredVx,phoneDiagnostic,countdown,controlDiagnostic,reset,enabled,externalForce,forceDiagnostic)
+function updateRocketLanderDashboard(x,y,vx,vy,theta,omega,missionBudget,actualGimbal,thrustLevel,thrustDirection,state,result,score,desiredVx,phoneDiagnostic,countdown,controlDiagnostic,reset,enabled,externalForce,forceDiagnostic,catchX,catchVx)
 % updateRocketLanderDashboard
 %
 % Catch Your Spaceship dashboard.
@@ -41,6 +41,12 @@ end
 if nargin < 21
     forceDiagnostic = zeros(1,3);
 end
+if nargin < 22
+    catchX = 0;
+end
+if nargin < 23
+    catchVx = 0;
+end
 % result is retained as an explicit mission output in the model interface.
 if enabled <= 0.5
     return
@@ -70,6 +76,8 @@ persistent positionLabel
 persistent catchCorridor
 persistent leftArm
 persistent rightArm
+persistent catchZoneLabel
+persistent catchArmsLabel
 
 persistent telemetryText
 persistent stateText
@@ -85,11 +93,15 @@ persistent previousState
 persistent catchAnimation
 persistent activeControlCounter
 persistent frameCounter
+persistent movingFailureReason
 model = rocketActiveModel();
 manualMode = false;
+movingMode = false;
 if bdIsLoaded(model)
     challengeBlock = [model '/Challenge Mode'];
-    manualMode = slResolve(get_param(challengeBlock,'Value'),challengeBlock) == 2;
+    challengeMode = slResolve(get_param(challengeBlock,'Value'),challengeBlock);
+    manualMode = challengeMode == 2 || challengeMode == 3;
+    movingMode = challengeMode == 3;
 end
 if isempty(frameCounter) || reset > 0.5
     frameCounter = 0;
@@ -102,6 +114,13 @@ if strcmp(rocketActiveModel(),'RocketLanderPreview')
 end
 if mod(frameCounter,renderInterval) ~= 1 && state < 6
     return
+end
+if reset > 0.5
+    movingFailureReason = '';
+end
+if movingMode && state == 7 && ...
+        (isempty(previousState) || previousState ~= 7 || isempty(movingFailureReason))
+    movingFailureReason = movingCatchFailure(x,vx,vy,missionBudget,catchX,catchVx);
 end
 
 %% =========================================================
@@ -197,7 +216,9 @@ if isempty(fig) || ~isvalid(fig)
         'Color','k', ...
         'FontWeight','bold');
 
-    if manualMode
+    if movingMode
+        dashboardTitle = 'MOVING CATCH CHALLENGE';
+    elseif manualMode
         dashboardTitle = 'MANUAL CATCH CHALLENGE';
     else
         dashboardTitle = 'CATCH YOUR SPACESHIP';
@@ -242,9 +263,9 @@ if isempty(fig) || ~isvalid(fig)
         'FaceColor','none', ...
         'EdgeColor',[0.0 0.45 0.20], ...
         'LineStyle','--', ...
-        'LineWidth',2.5);
+        'LineWidth',2.5,'Tag','RocketCatchCorridor');
 
-    text( ...
+    catchZoneLabel = text( ...
         ax, ...
         -5.0, ...
         3.0, ...
@@ -263,16 +284,16 @@ if isempty(fig) || ~isvalid(fig)
         [-4 -1.65], ...
         [3 3], ...
         'Color',[1.00 0.78 0.12], ...
-        'LineWidth',9);
+        'LineWidth',9,'Tag','RocketCatchArmLeft');
 
     rightArm = plot( ...
         ax, ...
         [4 1.65], ...
         [3 3], ...
         'Color',[1.00 0.78 0.12], ...
-        'LineWidth',9);
+        'LineWidth',9,'Tag','RocketCatchArmRight');
 
-    text( ...
+    catchArmsLabel = text( ...
         ax, ...
         4.5, ...
         1.6, ...
@@ -304,7 +325,7 @@ if isempty(fig) || ~isvalid(fig)
         [0 0], ...
         [0 0], ...
         'Color',[0.08 0.10 0.13], ...
-        'LineWidth',4);
+        'LineWidth',4,'Tag','RocketCaptureCollar');
 
     leftFin = patch( ...
         ax, ...
@@ -499,7 +520,7 @@ if isempty(fig) || ~isvalid(fig)
         'VerticalAlignment','middle', ...
         'FontSize',27, ...
         'FontWeight','bold', ...
-        'Visible','off');
+        'Visible','off','Tag','RocketCatchResult');
 
 end
 
@@ -744,24 +765,25 @@ else
 
 end
 
-leftTipX = ...
-    -1.65 ...
-    + catchAnimation*(stripeXWorld(1)+1.65);
+leftBase = catchX-1.65;
+rightBase = catchX+1.65;
+leftTipX = leftBase + catchAnimation*(stripeXWorld(1)-leftBase);
 
-rightTipX = ...
-     1.65 ...
-    + catchAnimation*(stripeXWorld(2)-1.65);
+rightTipX = rightBase + catchAnimation*(stripeXWorld(2)-rightBase);
 
 leftTipY = 3 + catchAnimation*(stripeYWorld(1)-3);
 rightTipY = 3 + catchAnimation*(stripeYWorld(2)-3);
-set(leftArm,'XData',[-4 leftTipX],'YData',[3 leftTipY]);
-set(rightArm,'XData',[4 rightTipX],'YData',[3 rightTipY]);
+set(leftArm,'XData',[catchX-4 leftTipX],'YData',[3 leftTipY]);
+set(rightArm,'XData',[catchX+4 rightTipX],'YData',[3 rightTipY]);
+catchCorridor.Position = [catchX-1.0 1.9 2.0 2.2];
+catchZoneLabel.Position = [catchX-5.0 3.0 0];
+catchArmsLabel.Position = [catchX+4.5 1.6 0];
 
 %% Catch readiness
 
 catchReady = ...
-    abs(x) <= 1.00 && ...
-    abs(vx) <= 0.35 && ...
+    abs(x-catchX) <= 1.00 && ...
+    abs(vx-catchVx) <= 0.35 && ...
     abs(vy) <= 0.35 && ...
     abs(theta) <= 3.00 && ...
     abs(omega) <= 2.00;
@@ -1406,12 +1428,16 @@ if manualMode
         'MANUAL FLIGHT'
         sprintf('ALTITUDE         %5.1f m',y)
         sprintf('POSITION         %+5.1f m',x)
-        'CATCH ZONE          0.0 m'
+        sprintf('CATCH ZONE       %+5.1f m',catchX)
         sprintf('VERTICAL SPEED   %+5.2f m/s',vy)
         sprintf('SIDEWAYS SPEED   %+5.2f m/s',vx)
         sprintf('SIDE THRUST      %+5.0f percent',100*manualSideThrust)
         sprintf('MISSION BUDGET   %5.1f percent',missionBudget)
         sprintf('SCORE             %5.0f',score)};
+    if movingMode
+        lines = telemetryText.String;
+        telemetryText.String = [lines(1:6); {sprintf('SPEED VS ARMS    %+5.2f m/s',vx-catchVx)}; lines(7:end)];
+    end
     slider = getappdata(fig,'RocketManualThrottle');
     if ~isempty(slider) && isgraphics(slider)
         if state >= 6
@@ -1446,6 +1472,12 @@ if manualMode
         guidanceText.String = {'CATCH THE ROCKET'; ''; ...
             'TILT TO APPLY SIDE THRUST'; 'LEVEL = NO SIDE THRUST'; ...
             'TILT OPPOSITE TO BRAKE'; 'BOTH SPEEDS BELOW 0.35 m/s'};
+        if movingMode
+            guidanceText.String = {'CATCH THE MOVING ARMS'; ...
+                'TILT TO APPLY SIDE THRUST'; 'LEVEL = NO SIDE THRUST'; ...
+                'TILT OPPOSITE TO BRAKE'; 'SIDE SPEED DIFF BELOW 0.35 m/s'; ...
+                'VERTICAL SPEED BELOW 0.35 m/s'};
+        end
         if phoneDiagnostic(10) > 0.5
             stateText.String = {'MISSION STATE'; 'PHONE SIGNAL LOST'};
             stateText.Color = [0.65 0.28 0];
@@ -1465,6 +1497,16 @@ if manualMode
             centerSubMessage.Visible = 'off';
         end
     end
+    if movingMode && state >= 6
+        commandText.String = {'CATCH ATTEMPT COMPLETE'; ''; ...
+            sprintf('OFFSET:   %+5.2f m',x-catchX); ...
+            sprintf('SIDEWAYS: %+5.2f m/s',vx); ...
+            sprintf('VERTICAL: %+5.2f m/s',vy)};
+        if state == 7
+            guidanceText.String = {'RESULT'; ''; 'CATCH MISSED'; ''; movingFailureReason};
+            resultText.String = {'CATCH MISSED'; movingFailureReason; sprintf('SCORE: %.0f',score)};
+        end
+    end
 end
 drawnow limitrate;
 
@@ -1475,6 +1517,21 @@ function updateManualThrottle(slider,label)
 value = rocketManualThrottle('set',get(slider,'Value'));
 if isgraphics(label)
     set(label,'String',sprintf('THROTTLE: %.0f%%  |  HOVER: 66%%',100*value));
+end
+end
+
+%% ========================================================================
+function reason = movingCatchFailure(x,vx,vy,budget,catchX,catchVx)
+if budget <= 0
+    reason = 'BUDGET EXHAUSTED';
+elseif abs(x-catchX) > 1
+    reason = 'OUTSIDE CATCH ZONE';
+elseif abs(vx-catchVx) > 0.35
+    reason = 'SPEED VS ARMS TOO HIGH';
+elseif abs(vy) > 0.35
+    reason = 'DESCENT TOO FAST';
+else
+    reason = 'CATCH MISSED';
 end
 end
 

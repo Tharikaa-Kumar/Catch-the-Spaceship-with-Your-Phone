@@ -12,3 +12,5 @@
 ## Manual challenge
 
 Ask the facilitator to set **Challenge Mode** to `2`. Tilt the phone to apply sideways thrust; level it to stop that thrust, and tilt the other way to slow down. Use the throttle slider to descend and slow your approach. Catch the rocket with both sideways and vertical speed below 0.35 m/s.
+
+For moving arms, choose **Challenge Mode** `3`. Use the same controls to match the arms' position and sideways speed as the rocket descends.
