@@ -1,6 +1,6 @@
 # Facilitator guide
 
-For the manual challenge, set **Challenge Mode** to `2` while the model is stopped. Phone tilt applies sideways thrust, and the on-screen slider controls vertical thrust. At about 66% the preset balances gravity; move below it to descend and above it to slow the descent. Leveling the phone stops sideways thrust, but momentum continues, so tilt in the opposite direction to brake. A successful catch needs both speeds below 0.35 m/s inside the catch zone. The rocket freezes if the phone signal is lost and resumes when fresh data returns.
+For the manual challenge, set **Challenge Mode** to `2` while the model is stopped. Phone tilt applies sideways thrust, and the on-screen slider controls vertical thrust. At 0% the engine is off. About 66% balances gravity and holds the current vertical speed; below it accelerates downward, while above it slows a descent. Begin braking early. Leveling the phone stops sideways thrust, but momentum continues, so tilt in the opposite direction to brake. A successful catch needs both speeds below 0.35 m/s inside the catch zone. The rocket freezes if the phone signal is lost and resumes when fresh data returns.
 
 For moving catch arms, select **Challenge Mode** `3`. The manual controls are the same. Guide the rocket into the moving catch zone and keep its sideways speed within 0.35 m/s of the arms' speed; vertical speed must also be within 0.35 m/s. The arms and rocket pause together if the phone signal is lost.
 

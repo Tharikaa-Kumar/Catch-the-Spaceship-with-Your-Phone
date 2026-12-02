@@ -93,7 +93,7 @@ persistent previousState
 persistent catchAnimation
 persistent activeControlCounter
 persistent frameCounter
-persistent movingFailureReason
+persistent manualFailureReason
 model = rocketActiveModel();
 manualMode = false;
 movingMode = false;
@@ -116,11 +116,11 @@ if mod(frameCounter,renderInterval) ~= 1 && state < 6
     return
 end
 if reset > 0.5
-    movingFailureReason = '';
+    manualFailureReason = '';
 end
-if movingMode && state == 7 && ...
-        (isempty(previousState) || previousState ~= 7 || isempty(movingFailureReason))
-    movingFailureReason = movingCatchFailure(x,vx,vy,missionBudget,catchX,catchVx);
+if manualMode && state == 7 && ...
+        (isempty(previousState) || previousState ~= 7 || isempty(manualFailureReason))
+    manualFailureReason = manualCatchFailure(x,vx,vy,missionBudget,catchX,catchVx,movingMode);
 end
 
 %% =========================================================
@@ -462,14 +462,15 @@ if isempty(fig) || ~isvalid(fig)
             'Value',initialThrottle,'SliderStep',[0.01 0.10], ...
             'BackgroundColor',[0.90 0.92 0.94], ...
             'Tag','RocketManualThrottle', ...
-            'TooltipString','Below hover: descend. Above hover: slow the descent.', ...
+            'TooltipString','0% turns the engine off. Below 66% speeds descent; above 66% slows descent.', ...
             'Callback',@(source,~) updateManualThrottle(source,throttleLabel));
         setappdata(fig,'RocketManualThrottle',throttleSlider);
         uicontrol(fig,'Style','text','Units','normalized', ...
-            'Position',[0.705 0.24 0.265 0.04], ...
-            'String','Less: descend   |   More: slow down', ...
-            'FontSize',11,'BackgroundColor','w','ForegroundColor',[0.15 0.15 0.15], ...
-            'HorizontalAlignment','center');
+            'Position',[0.705 0.205 0.265 0.085], ...
+            'String',{'0%: ENGINE OFF'; '<66%: DESCENT SPEEDS UP'; ...
+            '~66%: VERTICAL SPEED HOLDS'; '>66%: DESCENT SLOWS'}, ...
+            'FontSize',10,'BackgroundColor','w','ForegroundColor',[0.15 0.15 0.15], ...
+            'HorizontalAlignment','center','Tag','RocketManualThrottleHelp');
     end
 
     guidanceText = annotation( ...
@@ -1502,10 +1503,10 @@ if manualMode
             sprintf('OFFSET:   %+5.2f m',x-catchX); ...
             sprintf('SIDEWAYS: %+5.2f m/s',vx); ...
             sprintf('VERTICAL: %+5.2f m/s',vy)};
-        if state == 7
-            guidanceText.String = {'RESULT'; ''; 'CATCH MISSED'; ''; movingFailureReason};
-            resultText.String = {'CATCH MISSED'; movingFailureReason; sprintf('SCORE: %.0f',score)};
-        end
+    end
+    if state == 7
+        guidanceText.String = {'RESULT'; ''; 'CATCH MISSED'; ''; manualFailureReason};
+        resultText.String = {'CATCH MISSED'; manualFailureReason; sprintf('SCORE: %.0f',score)};
     end
 end
 drawnow limitrate;
@@ -1521,17 +1522,23 @@ end
 end
 
 %% ========================================================================
-function reason = movingCatchFailure(x,vx,vy,budget,catchX,catchVx)
+function reason = manualCatchFailure(x,vx,vy,budget,catchX,catchVx,movingMode)
 if budget <= 0
     reason = 'BUDGET EXHAUSTED';
-elseif abs(x-catchX) > 1
-    reason = 'OUTSIDE CATCH ZONE';
-elseif abs(vx-catchVx) > 0.35
-    reason = 'SPEED VS ARMS TOO HIGH';
-elseif abs(vy) > 0.35
-    reason = 'DESCENT TOO FAST';
 else
-    reason = 'CATCH MISSED';
+    ratios = [abs(x-catchX) abs(vx-catchVx)/0.35 abs(vy)/0.35];
+    [worst,index] = max(ratios);
+    if worst <= 1
+        reason = 'CATCH MISSED';
+    elseif index == 1
+        reason = 'OUTSIDE CATCH ZONE';
+    elseif index == 2 && movingMode
+        reason = 'SPEED VS ARMS TOO HIGH';
+    elseif index == 2
+        reason = 'SIDEWAYS SPEED TOO HIGH';
+    else
+        reason = 'DESCENT TOO FAST';
+    end
 end
 end
 

@@ -8,6 +8,8 @@ Tilt your phone to guide a simulated spaceship toward a catch. MATLAB Mobile str
 
 For a hands-on challenge without automatic flight control, choose **Challenge Mode 2**. Tilt your phone to apply sideways thrust and use the throttle slider to descend and slow down. Leveling the phone stops sideways thrust; tilt the other way to brake.
 
+At 0% throttle the engine is off. About 66% holds the current vertical speed; above 66% slows a descent. Begin braking early.
+
 Choose **Challenge Mode 3** to catch the rocket with moving arms. Use the same manual controls and match the arms' position and sideways speed.
 
 [![Watch the Great Demo video](docs/media/preview-catch.png)](docs/media/great-demo.mp4)
